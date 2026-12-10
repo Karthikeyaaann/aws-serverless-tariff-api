@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless Palm Oil Tariff Calculation & Audit API (API Gateway + Lambda + DynamoDB)
+
+Resources:
+  TariffSimulationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: TariffSimulations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: simulation_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: simulation_id
+          KeyType: HASH
+
+  TariffCalculatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.12
+      CodeUri: .
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref TariffSimulationTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TariffSimulationTable
+      Events:
+        SimulatePost:
+          Type: Api
+          Properties:
+            Path: /simulate
+            Method: post
